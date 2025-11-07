@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>산, 염기, 중화 반응 100제 테스트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        /* 커스텀 스크롤바 (선택 사항) */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* 결과 화면 스타일 */
+        .result-item {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border-width: 1px;
+        }
+        .correct {
+            background-color: #f0fdf4;
+            border-color: #22c55e;
+        }
+        .incorrect {
+            background-color: #fef2f2;
+            border-color: #ef4444;
+        }
+        .explanation {
+            margin-top: 0.75rem;
+            padding-left: 1rem;
+            border-left: 3px solid #cbd5e1;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center py-12 px-4">
+
+    <!-- 시작 화면 -->
+    <div id="start-screen" class="max-w-lg w-full bg-white p-8 shadow-2xl rounded-lg text-center">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">산, 염기, 중화 반응 100제</h1>
+        <p class="text-gray-600 mb-6">개념을 완벽히 정복했는지 확인해 보세요.<br>이름을 입력하고 테스트를 시작하세요!</p>
+        
+        <div class="mb-4">
+            <label for="user-name" class="block text-left text-sm font-medium text-gray-700 mb-1">이름</label>
+            <input type="text" id="user-name" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="이름을 입력하세요">
+        </div>
+
+        <button id="start-btn" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 transition duration-300 shadow-md">
+            문제 풀기 시작
+        </button>
+        <p id="start-error" class="text-red-500 text-sm mt-2 hidden">이름을 입력해야 시작할 수 있습니다.</p>
+    </div>
+
+    <!-- 퀴즈 화면 -->
+    <div id="quiz-screen" class="hidden max-w-4xl w-full bg-white p-8 md:p-12 shadow-2xl rounded-lg">
+        <h1 class="text-3xl font-bold text-blue-700 mb-8 border-b pb-4">산, 염기, 중화 반응 100제</h1>
+        <form id="quiz-form">
+            <!-- O/X 문제 섹션 -->
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">O/X 문제 (50문제)</h2>
+            <div id="ox-questions" class="space-y-6">
+                <!-- JS로 문제 생성 -->
+            </div>
+
+            <!-- 빈칸 채우기 문제 섹션 -->
+            <h2 class="text-2xl font-semibold text-gray-800 mt-12 mb-6">빈칸 채우기 문제 (50문제)</h2>
+            <p class="text-sm text-gray-500 mb-6">※ 빈칸 답안은 띄어쓰기를 무시하고 채점합니다.</p>
+            <div id="fill-questions" class="space-y-6">
+                <!-- JS로 문제 생성 -->
+            </div>
+
+            <button type="submit" id="submit-btn" class="w-full mt-12 bg-green-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-green-700 transition duration-300 shadow-md">
+                정답 제출하기
+            </button>
+        </form>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="results-screen" class="hidden max-w-5xl w-full bg-white p-8 md:p-12 shadow-2xl rounded-lg">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">채점 결과</h1>
+        <h2 id="user-name-display" class="text-2xl font-semibold text-gray-800 mb-6"></h2>
+        <div class="bg-blue-50 border border-blue-200 p-6 rounded-lg mb-8 text-center">
+            <p id="score-summary" class="text-2xl font-bold text-blue-800"></p>
+            <div class="flex justify-center gap-8 mt-4">
+                <p id="correct-count" class="text-xl font-semibold text-green-600"></p>
+                <p id="incorrect-count" class="text-xl font-semibold text-red-600"></p>
+            </div>
+        </div>
+
+        <h3 class="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">전체 문제 및 해설</h3>
+        <button id="toggle-incorrect-btn" class="mb-6 bg-yellow-500 text-white py-2 px-4 rounded-lg font-semibold hover:bg-yellow-600 transition duration-300">
+            틀린 문제만 보기
+        </button>
+        <div id="results-details">
+            <!-- JS로 결과 생성 -->
+        </div>
+    </div>
+
+    <script>
+        // --- 문제 데이터 ---
+        // 최고의 강사로서, 오투 교재(p44-55)를 기반으로 핵심 100문제를 출제합니다.
+        const questionData = [
+            // --- O/X 문제 (50개) ---
+            // 산/염기 정의 및 기본 성질 (1-15)
+            { type: 'ox', question: '산(acid)은 물에 녹아 수소 이온(H+)을 내놓는 물질이다.', answer: 'O', explanation: '오투 교재 p44. 산의 정의입니다. 이 H+ 때문에 산의 공통적인 성질(산성)이 나타납니다.' },
+            { type: 'ox', question: '염기(base)는 물에 녹아 수산화 이온(OH-)을 내놓는 물질이다.', answer: 'O', explanation: '오투 교재 p44. 염기의 정의입니다. 이 OH- 때문에 염기의 공통적인 성질(염기성)이 나타납니다.' },
+            { type: 'ox', question: '산은 쓴맛이 나고, 염기는 신맛이 난다.', answer: 'X', explanation: '오투 교재 p44, p45. 반대입니다. 산은 신맛(레몬, 식초), 염기는 쓴맛(비누)이 납니다.' },
+            { type: 'ox', question: '염기성 수용액은 마그네슘(Mg)과 같은 금속과 반응하여 수소 기체를 발생시킨다.', answer: 'X', explanation: '오투 교재 p44, p45. 금속과 반응하여 수소 기체를 발생시키는 것은 산의 성질입니다.' },
+            { type: 'ox', question: '산성 수용액은 달걀 껍데기(주성분: 탄산칼슘)와 반응하여 이산화 탄소 기체를 발생시킨다.', answer: 'O', explanation: '오투 교재 p44. 산의 주요 성질 중 하나입니다. (CaCO₃ + 2H+ → Ca²+ + H₂O + CO₂)' },
+            { type: 'ox', question: '염기성 수용액은 단백질을 녹이는 성질이 있어 피부에 닿으면 미끈거린다.', answer: 'O', explanation: '오투 교재 p45. 하수구 세정제가 머리카락(단백질)을 녹이는 원리입니다.' },
+            { type: 'ox', question: '산 수용액과 염기 수용액은 모두 물에 녹아 이온화하므로 전류가 흐른다.', answer: 'O', explanation: '오투 교재 p44, p45. 산은 H+와 음이온, 염기는 양이온과 OH-로 이온화되어 전해질 역할을 합니다.' },
+            { type: 'ox', question: '메테인(CH₄)은 H를 포함하므로 산성 물질이다.', answer: 'X', explanation: '오투 교재 p44 Plus 강의. H를 포함해도 물에 녹아 H+로 이온화되지 않으면 산이 아닙니다. 메테인은 산이 아닙니다.' },
+            { type: 'ox', question: '메탄올(CH₃OH)은 OH를 포함하므로 염기성 물질이다.', answer: 'X', explanation: '오투 교재 p44 Plus 강의. OH를 포함해도 물에 녹아 OH-로 이온화되지 않으면 염기가 아닙니다. 메탄올은 중성입니다.' },
+            { type: 'ox', question: '암모니아(NH₃)는 분자 내에 OH-가 없으므로 염기가 아니다.', answer: 'X', explanation: '오투 교재 p44. 암모니아는 물과 반응하여 OH-를 내놓기 때문에(NH₃ + H₂O → NH₄+ + OH-) 염기입니다.' },
+            { type: 'ox', question: '산의 공통적인 성질(산성)은 산의 종류에 따라 다른 음이온 때문에 나타난다.', answer: 'X', explanation: '오투 교재 p44. 산의 공통적인 성질(산성)은 H+ 때문에 나타나며, 특이성은 음이온(Cl-, NO₃- 등) 때문에 나타납니다.' },
+            { type: 'ox', question: '염기의 공통적인 성질(염기성)은 공통으로 들어있는 수산화 이온(OH-) 때문에 나타난다.', answer: 'O', explanation: '오투 교재 p45. 염기성(쓴맛, 미끈거림, 지시약 변화)은 모두 OH- 때문입니다.' },
+            { type: 'ox', question: '모든 산과 염기는 강한 전해질이다.', answer: 'X', explanation: '오투 교재에는 직접적인 언급은 없으나, 염산(강산)과 아세트산(약산)을 구분합니다. 이온화 정도에 따라 강산/약산, 강염기/약염기로 나뉩니다.' },
+            { type: 'ox', question: '레몬즙, 식초, 탄산음료는 우리 주변의 산성 물질이다.', answer: 'O', explanation: '오투 교재 p44 Plus 강의. 모두 신맛이 나고 H+를 포함하는 산성 물질입니다.' },
+            { type: 'ox', question: '비누, 치약, 제산제는 우리 주변의 산성 물질이다.', answer: 'X', explanation: '오투 교재 p44 Plus 강의. 이들은 모두 염기성 물질입니다.' },
+            
+            // 지시약 및 pH (16-25)
+            { type: 'ox', question: '푸른색 리트머스 종이를 붉게 변화시키는 용액은 염기성이다.', answer: 'X', explanation: '오투 교재 p44, p45. 푸른색 리트머스를 붉게 변화시키는 것은 산성 용액입니다.' },
+            { type: 'ox', question: '붉은색 리트머스 종이를 푸르게 변화시키는 용액은 염기성이다.', answer: 'O', explanation: '오투 교재 p45. 염기성 용액은 붉은색 리트머스를 푸르게 변화시킵니다.' },
+            { type: 'ox', question: '페놀프탈레인 용액은 산성 용액에서 붉은색으로 변한다.', answer: 'X', explanation: '오투 교재 p45. 페놀프탈레인 용액은 염기성 용액에서 붉은색으로 변하며, 산성/중성에서는 무색입니다.' },
+            { type: 'ox', question: 'BTB 용액은 산성에서 노란색, 중성에서 초록색, 염기성에서 파란색을 띤다.', answer: 'O', explanation: '오투 교재 p45. BTB 용액의 색 변화는 반드시 암기해야 합니다. (노-초-파)' },
+            { type: 'ox', question: 'BTB 용액은 염기성에서 노란색을 띤다.', answer: 'X', explanation: '오투 교재 p45. 염기성에서는 파란색을 띱니다. 산성에서 노란색입니다.' },
+            { type: 'ox', question: '메틸 오렌지 용액은 산성에서 붉은색, 중성/염기성에서 노란색을 띤다.', answer: 'O', explanation: '오투 교재 p45. 메틸 오렌지의 색 변화입니다. (빨-주-노, 통합과학에선 주로 빨-노로 배움)' },
+            { type: 'ox', question: 'pH는 용액의 산성도를 나타내며, 7일 때 중성이다.', answer: 'O', explanation: '오투 교재 p45. pH 7은 중성이며, 7보다 작으면 산성, 7보다 크면 염기성입니다.' },
+            { type: 'ox', question: 'pH가 7보다 클수록 산성이 강해진다.', answer: 'X', explanation: '오투 교재 p45. pH가 7보다 크면 염기성이며, 숫자가 클수록 염기성이 강해집니다.' },
+            { type: 'ox', question: 'pH가 7보다 작을수록 산성이 강해진다.', answer: 'O', explanation: '오투 교재 p45. pH는 숫자가 작을수록 산성이 강합니다. (pH 1 > pH 3)' },
+            { type: 'ox', question: 'pH 10인 용액은 pH 8인 용액보다 염기성이 약하다.', answer: 'X', explanation: '오투 교재 p45. pH는 7보다 클수록 염기성이며, 숫자가 클수록 강한 염기성입니다.' },
+
+            // 중화 반응 (26-50)
+            { type: 'ox', question: '산과 염기가 반응하여 물과 염(salt)이 생성되는 반응을 중화 반응이라고 한다.', answer: 'O', explanation: '오투 교재 p46. 중화 반응의 정의입니다.' },
+            { type: 'ox', question: '중화 반응의 알짜 이온 반응식은 산과 염기의 종류에 관계없이 항상 H⁺ + OH⁻ → H₂O 이다.', answer: 'O', explanation: '오투 교재 p46. 중화 반응의 핵심(알짜)은 H⁺와 OH⁻가 만나 물이 되는 것입니다.' },
+            { type: 'ox', question: "중화 반응에서 '염(salt)'은 산의 양이온과 염기의 음이온이 결합한 물질이다.", answer: 'X', explanation: "오투 교재 p46. 반대입니다. 염은 산의 음이온(예: Cl⁻)과 염기의 양이온(예: Na⁺)이 결합한 물질(예: NaCl)입니다." },
+            { type: 'ox', question: 'HCl + NaOH → H₂O + NaCl 반응에서 염(salt)은 H₂O이다.', answer: 'X', explanation: '오투 교재 p46. 이 반응에서 생성된 물(H₂O)은 물이고, 염(salt)은 염화 나트륨(NaCl)입니다.' },
+            { type: 'ox', question: "중화 반응이 일어나면 항상 열이 발생하며, 이 열을 '중화열'이라고 한다.", answer: 'O', explanation: '오투 교재 p46. 중화 반응은 대표적인 발열 반응입니다.' },
+            { type: 'ox', question: "산의 H⁺와 염기의 OH⁻가 모두 반응하여 중화 반응이 완결된 지점을 '중화점'이라고 한다.", answer: 'O', explanation: '오투 교재 p46. 중화점의 정의입니다.' },
+            { type: 'ox', question: '일정량의 산에 염기를 넣을 때, 중화점에서 혼합 용액의 온도가 가장 낮다.', answer: 'X', explanation: '오투 교재 p46, p50. 중화열이 가장 많이 발생한 지점이므로 용액의 온도가 가장 높습니다.' },
+            { type: 'ox', question: '중화점에서는 반응하는 H⁺의 수와 OH⁻의 수가 같다.', answer: 'O', explanation: '오투 교재 p46. H⁺와 OH⁻가 1:1로 반응하므로 중화점에서는 두 이온의 수가 같습니다.' },
+            { type: 'ox', question: '일정량의 묽은 염산(HCl)에 수산화 나트륨(NaOH) 수용액을 넣을 때, Cl⁻(염화 이온)의 수는 중화점까지 감소한다.', answer: 'X', explanation: "오투 교재 p46. Cl⁻는 반응에 참여하지 않는 '구경꾼 이온'이므로 처음의 양 그대로 일정하게 유지됩니다." },
+            { type: 'ox', question: '일정량의 묽은 염산(HCl)에 NaOH 수용액을 넣을 때, Na⁺(나트륨 이온)의 수는 계속 증가한다.', answer: 'O', explanation: "오투 교재 p46. Na⁺ 역시 '구경꾼 이온'이며, NaOH를 넣는 족족 증가합니다." },
+            { type: 'ox', question: '일정량의 묽은 염산(HCl)에 NaOH 수용액을 넣을 때, H⁺(수소 이온)의 수는 중화점까지 일정하게 유지된다.', answer: 'X', explanation: '오투 교재 p46. H⁺는 OH⁻와 반응하여 물이 되므로(알짜 이온), 중화점까지 계속 감소하여 0이 됩니다.' },
+            { type: 'ox', question: '일정량의 묽은 염산(HCl)에 NaOH 수용액을 넣을 때, 중화점을 지난 후부터 OH⁻(수산화 이온)의 수가 증가한다.', answer: 'O', explanation: '오투 교재 p46. 중화점까지는 OH⁻가 H⁺와 반응하느라 0이었지만, H⁺가 모두 사라진 중화점 이후부터는 넣는 족족 증가합니다.' },
+            { type: 'ox', question: '중화점에서는 모든 이온이 사라지고 물만 존재한다.', answer: 'X', explanation: '오투 교재 p46. 중화점에서는 알짜 이온인 H⁺와 OH⁻는 사라지지만, 구경꾼 이온(예: Na⁺, Cl⁻)은 그대로 남아 있습니다.' },
+            { type: 'ox', question: '중화점에서 혼합 용액은 전류가 흐르지 않는다.', answer: 'X', explanation: "오투 교재 p46. 중화점에도 구경꾼 '이온'들이 녹아 있으므로 전류가 잘 흐릅니다." },
+            { type: 'ox', question: '같은 농도의 묽은 염산과 수산화 나트륨 수용액은 1:1의 부피비로 반응할 때 중화점에 도달한다.', answer: 'O', explanation: '오투 교재 p50 (탐구 B). HCl과 NaOH는 H⁺와 OH⁻를 1개씩 내놓으므로, 농도가 같다면 1:1 부피비로 중화됩니다.' },
+            { type: 'ox', question: '생선 비린내(염기성)를 제거하기 위해 식초(산성)를 뿌리는 것은 중화 반응의 예이다.', answer: 'O', explanation: '오투 교재 p47. 대표적인 실생활 속 중화 반응의 예입니다.' },
+            { type: 'ox', question: '위산(산성) 과다로 속이 쓰릴 때 제산제(염기성)를 먹는 것은 중화 반응의 예이다.', answer: 'O', explanation: '오투 교재 p47. 제산제의 주성분은 약한 염기성 물질입니다.' },
+            { type: 'ox', question: '벌레에 물렸을 때(주로 산성) 암모니아수(염기성)를 바르는 것은 중화 반응의 예이다.', answer: 'O', explanation: '오투 교재 p47. 산성 독을 염기로 중화시켜 통증을 완화하는 원리입니다.' },
+            { type: 'ox', question: '산성화된 토양이나 호수에 석회 가루(염기성)를 뿌리는 것은 중화 반응의 예이다.', answer: 'O', explanation: '오투 교재 p47. 산성비를 맞은 토양이나 호수를 염기성 물질로 중화시키는 것입니다.' },
+            { type: 'ox', question: '공장의 배기 가스에 포함된 산성 기체(황산화물)를 석회석(염기성)으로 중화시켜 제거한다.', answer: 'O', explanation: '오투 교재 p47. 산성비의 원인이 되는 물질을 중화 반응으로 제거하는 예입니다.' },
+            { type: 'ox', question: '염기성인 하수구 세정제로 막힌 하수구를 뚫는 것은 중화 반응의 예이다.', answer: 'X', explanation: '오투 교재 p47 (주의). 이것은 중화 반응이 아니라, 염기의 단백질(머리카락 등) 용해 성질을 이용한 것입니다.' },
+            { type: 'ox', question: '충치 예방을 위해 치약(염기성)으로 양치질하는 것은 중화 반응의 예이다.', answer: 'O', explanation: '오투 교재 p47. 입안의 세균이 만든 산성 물질을 염기성 치약으로 중화시키는 것입니다.' },
+            { type: 'ox', question: '산성 용액에 BTB 용액을 넣으면 파란색이 된다.', answer: 'X', explanation: '오투 교재 p45. 산성 용액에 BTB를 넣으면 노란색이 됩니다. (노-초-파)' },
+            { type: 'ox', question: '염기성 용액에 마그네슘 조각을 넣으면 수소 기체가 발생한다.', answer: 'X', explanation: '오투 교재 p45. 마그네슘과 반응하여 수소 기체를 발생시키는 것은 산성 용액입니다.' },
+            { type: 'ox', question: '중화 반응이 일어날 때, 용액 속 전체 이온 수는 항상 일정하게 유지된다.', answer: 'X', explanation: '오투 교재 p46. HCl + NaOH 반응에서는 일정하지만 (H⁺가 Na⁺로 대체), H₂SO₄ + 2NaOH 반응처럼 이온 수가 변하는 경우도 있습니다.' },
+
+            // --- 빈칸 채우기 문제 (50개) ---
+            // 산/염기 정의 및 기본 성질 (51-70)
+            { type: 'fill', question: '산은 물에 녹아 ( ㉠ )을/를 내놓는 물질이다.', answer: '수소이온', explanation: '오투 교재 p44. 산의 정의이며, 기호로는 H⁺입니다.' },
+            { type: 'fill', question: '염기는 물에 녹아 ( ㉠ )을/를 내놓는 물질이다.', answer: '수산화이온', explanation: '오투 교재 p44. 염기의 정의이며, 기호로는 OH⁻입니다.' },
+            { type: 'fill', question: '산은 ( ㉠ )맛이 난다.', answer: '신', explanation: '오투 교재 p44. 산은 신맛이 특징입니다. (예: 식초, 레몬)' },
+            { type: 'fill', question: '염기는 ( ㉠ )맛이 난다.', answer: '쓴', explanation: '오투 교재 p45. 염기는 쓴맛이 특징입니다. (예: 비누)' },
+            { type: 'fill', question: '산은 아연, 마그네슘과 같은 금속과 반응하여 ( ㉠ ) 기체를 발생시킨다.', answer: '수소', explanation: '오투 교재 p44. 산의 주요 성질입니다.' },
+            { type: 'fill', question: '산은 달걀 껍데기의 주성분인 탄산칼슘과 반응하여 ( ㉠ ) 기체를 발생시킨다.', answer: '이산화탄소', explanation: '오투 교재 p44. 산의 주요 성질입니다.' },
+            { type: 'fill', question: '염기성 수용액은 ( ㉠ )을/를 녹이는 성질이 있다.', answer: '단백질', explanation: '오투 교재 p45. 이 성질 때문에 비누가 미끈거리고 하수구 세정제가 머리카락을 녹입니다.' },
+            { type: 'fill', question: '산의 공통적인 성질은 ( ㉠ ) 이온 때문에 나타난다.', answer: '수소', explanation: '오투 교재 p44. H⁺ 이온이 산성을 나타냅니다.' },
+            { type: 'fill', question: '염기의 공통적인 성질은 ( ㉠ ) 이온 때문에 나타난다.', answer: '수산화', explanation: '오투 교재 p45. OH⁻ 이온이 염기성을 나타냅니다.' },
+            { type: 'fill', question: '염산(HCl)이 물에 녹아 이온화되면 H⁺와 ( ㉠ ) 이온(Cl⁻)으로 나누어진다.', answer: '염화', explanation: '오투 교재 p44. HCl → H⁺ + Cl⁻' },
+            { type: 'fill', question: '수산화 나트륨(NaOH)이 물에 녹아 이온화되면 ( ㉠ ) 이온(Na⁺)과 OH⁻로 나누어진다.', answer: '나트륨', explanation: '오투 교재 p44. NaOH → Na⁺ + OH⁻' },
+            { type: 'fill', question: '수산화 칼슘(Ca(OH)₂)이 이온화되면 Ca²⁺ 이온 1개와 ( ㉠ )개의 OH⁻ 이온으로 나누어진다.', answer: '2', explanation: '오투 교재 p44. Ca(OH)₂ → Ca²⁺ + 2OH⁻' },
+            { type: 'fill', question: '암모니아(NH₃)는 물(H₂O)과 반응하여 ( ㉠ ) 이온(NH₄⁺)과 수산화 이온(OH⁻)을 생성한다.', answer: '암모늄', explanation: '오투 교재 p44. NH₃ + H₂O → NH₄⁺ + OH⁻' },
+            { type: 'fill', question: '산 수용액에 마그네슘 리본을 넣으면 ( ㉠ ) 기체가 발생한다.', answer: '수소', explanation: '오투 교재 p48 (탐구 A). 산의 금속 반응성입니다.' },
+            { type: 'fill', question: '산 수용액과 염기 수용액은 모두 이온이 들어 있으므로 ( ㉠ ) 전도성이 있다.', answer: '전기', explanation: '오투 교재 p48 (탐구 A). 둘 다 전해질 수용액입니다.' },
+            { type: 'fill', question: '묽은 염산, 레몬즙, 식초는 모두 ( ㉠ ) 물질이다.', answer: '산성', explanation: '오투 교재 p48 (탐구 A). 산의 예시입니다.' },
+            { type: 'fill', question: '수산화 나트륨 수용액, 제빵 소다 수용액, 하수구 세정제는 모두 ( ㉠ ) 물질이다.', answer: '염기성', explanation: '오투 교재 p48 (탐구 A). 염기의 예시입니다.' },
+            { type: 'fill', question: '황산(H₂SO₄)이 이온화되면 ( ㉠ )개의 H⁺ 이온과 1개의 SO₄²⁻ 이온이 생성된다.', answer: '2', explanation: '오투 교재 p44. H₂SO₄ → 2H⁺ + SO₄²⁻' },
+            { type: 'fill', question: '산의 특이성은 H⁺가 아닌 ( ㉠ ) 때문에 나타난다.', answer: '음이온', explanation: '오투 교재 p44. 염산(Cl⁻)과 황산(SO₄²⁻)이 다른 성질을 보이는 이유입니다.' },
+            { type: 'fill', question: '염기의 특이성은 OH⁻가 아닌 ( ㉠ ) 때문에 나타난다.', answer: '양이온', explanation: '오투 교재 p44. 수산화나트륨(Na⁺)과 수산화칼슘(Ca²⁺)이 다른 성질을 보이는 이유입니다.' },
+
+            // 지시약 및 pH (71-80)
+            { type: 'fill', question: '용액의 액성에 따라 색이 변하여 액성을 구별하는 데 사용하는 물질을 ( ㉠ )이라고 한다.', answer: '지시약', explanation: '오투 교재 p45. 지시약의 정의입니다.' },
+            { type: 'fill', question: '페놀프탈레인 용액을 붉게 변화시키는 액성은 ( ㉠ )이다.', answer: '염기성', explanation: '오투 교재 p45. 페놀프탈레인은 염기성에서만 붉은색입니다.' },
+            { type: 'fill', question: 'BTB 용액을 노란색으로 변화시키는 액성은 ( ㉠ )이다.', answer: '산성', explanation: '오투 교재 p45. BTB는 산성에서 노란색입니다. (노-초-파)' },
+            { type: 'fill', question: 'BTB 용액을 초록색으로 변화시키는 액성은 ( ㉠ )이다.', answer: '중성', explanation: '오투 교재 p45. BTB는 중성에서 초록색입니다. (노-초-파)' },
+            { type: 'fill', question: 'BTB 용액을 파란색으로 변화시키는 액성은 ( ㉠ )이다.', answer: '염기성', explanation: '오투 교재 p45. BTB는 염기성에서 파란색입니다. (노-초-파)' },
+            { type: 'fill', question: '메틸 오렌지 용액은 산성에서 ( ㉠ )색을 띤다.', answer: '붉은', explanation: '오투 교재 p45. 메틸 오렌지는 산성에서 붉은색입니다.' },
+            { type: 'fill', question: '메틸 오렌지 용액은 염기성에서 ( ㉠ )색을 띤다.', answer: '노란', explanation: '오투 교재 p45. 메틸 오렌지는 중성/염기성에서 노란색입니다.' },
+            { type: 'fill', question: '용액의 pH가 7이면 ( ㉠ )이다.', answer: '중성', explanation: '오투 교재 p45. pH 7은 중성을 의미합니다.' },
+            { type: 'fill', question: 'pH가 7보다 ( ㉠ )면 산성이다.', answer: '작으', explanation: '오투 교재 p45. pH < 7 이면 산성입니다.' },
+            { type: 'fill', question: 'pH가 7보다 ( ㉠ )면 염기성이다.', answer: '크', explanation: '오투 교재 p45. pH > 7 이면 염기성입니다.' },
+
+            // 중화 반응 (81-100)
+            { type: 'fill', question: '산의 H⁺와 염기의 OH⁻가 1:1의 개수비로 반응하여 ( ㉠ )을/를 생성하는 반응을 중화 반응이라고 한다.', answer: '물', explanation: '오투 교재 p46. 중화 반응의 알짜 이온 반응식(H⁺ + OH⁻ → H₂O)입니다.' },
+            { type: 'fill', question: '중화 반응에서 산의 음이온과 염기의 양이온이 만나 생성된 물질을 ( ㉠ )이라고 한다.', answer: '염', explanation: '오투 교재 p46. (예: NaCl, KNO₃, CaCl₂)' },
+            { type: 'fill', question: '중화 반응이 일어날 때 발생하는 열을 ( ㉠ )이라고 한다.', answer: '중화열', explanation: '오투 교재 p46. 중화 반응은 발열 반응입니다.' },
+            { type: 'fill', question: '중화 반응이 완결되어 H⁺와 OH⁻가 모두 반응한 지점을 ( ㉠ )이라고 한다.', answer: '중화점', explanation: '오투 교재 p46. 중화점의 정의입니다.' },
+            { type: 'fill', question: '혼합 용액의 온도는 ( ㉠ )에서 가장 높게 측정된다.', answer: '중화점', explanation: '오투 교재 p46, p50. 중화열이 최대로 발생한 지점이기 때문입니다.' },
+            { type: 'fill', question: '중화 반응에서 H⁺와 OH⁻처럼 실제로 반응에 참여하는 이온을 ( ㉠ ) 이온이라고 한다.', answer: '알짜', explanation: '오투 교재 p46. (알짜 이온 반응식: H⁺ + OH⁻ → H₂O)' },
+            { type: 'fill', question: '중화 반응에서 Na⁺, Cl⁻처럼 반응에 참여하지 않고 용액 속에 그대로 남아 있는 이온을 ( ㉠ ) 이온이라고 한다.', answer: '구경꾼', explanation: '오투 교재 p46. 이들 구경꾼 이온 때문에 중화점에서도 전류가 흐릅니다.' },
+            { type: 'fill', question: '일정량의 묽은 염산에 NaOH 수용액을 넣을 때, H⁺의 수는 중화점까지 점점 ( ㉠ )한다.', answer: '감소', explanation: '오투 교재 p46. OH⁻와 반응하여 물이 되기 때문입니다.' },
+            { type: 'fill', question: '일정량의 묽은 염산에 NaOH 수용액을 넣을 때, Cl⁻의 수는 처음부터 끝까지 ( ㉠ )하다.', answer: '일정', explanation: '오투 교재 p46. 구경꾼 이온이기 때문입니다.' },
+            { type: 'fill', question: '일정량의 묽은 염산에 NaOH 수용액을 넣을 때, Na⁺의 수는 처음부터 끝까지 점점 ( ㉠ )한다.', answer: '증가', explanation: '오투 교재 p46. 구경꾼 이온이며, NaOH를 계속 넣어주기 때문입니다.' },
+            { type: 'fill', question: '일정량의 묽은 염산에 NaOH 수용액을 넣을 때, OH⁻의 수는 ( ㉠ ) 이후부터 증가하기 시작한다.', answer: '중화점', explanation: '오투 교재 p46. 중화점 전에는 H⁺와 반응하여 0을 유지합니다.' },
+            { type: 'fill', question: '생선 비린내(염기성)를 잡기 위해 산성인 ( ㉠ )즙을 뿌린다.', answer: '레몬', explanation: '오투 교재 p47. 실생활의 중화 반응 예시입니다. (식초도 가능)' },
+            { type: 'fill', question: '위산(산성)이 과다 분비될 때 약한 ( ㉠ ) 물질인 제산제를 먹는다.', answer: '염기성', explanation: '오투 교재 p47. 실생활의 중화 반응 예시입니다.' },
+            { type: 'fill', question: '벌에 쏘였을 때(산성 독) ( ㉠ )수(염기성)를 바르면 통증이 완화된다.', answer: '암모니아', explanation: '오투 교재 p47. 실생활의 중화 반응 예시입니다.' },
+            { type: 'fill', question: '산성화된 토양을 중화시키기 위해 염기성 물질인 ( ㉠ )를 뿌린다.', answer: '석회가루', explanation: '오투 교재 p47. 실생활의 중화 반응 예시입니다.' },
+            { type: 'fill', question: '입안의 산성 물질을 중화시키기 위해 ( ㉠ )성 물질이 든 치약을 사용한다.', answer: '염기성', explanation: '오투 교재 p47. 실생활의 중화 반응 예시입니다.' },
+            { type: 'fill', question: '묽은 염산과 수산화 나트륨 수용액을 섞는 중화 반응 실험에서, 중화점을 찾기 위해 BTB 용액을 사용했다면 그 색은 ( ㉠ )색이다.', answer: '초록', explanation: '오투 교재 p47, p50. 중화점은 중성이며, BTB는 중성에서 초록색입니다.' },
+            { type: 'fill', question: '묽은 염산에 페놀프탈레인 용액을 넣으면 ( ㉠ )색이다.', answer: '무', explanation: '오투 교재 p45. 페놀프탈레인은 산성/중성에서 무색입니다.' },
+            { type: 'fill', question: '수산화 나트륨 용액에 BTB 용액을 넣으면 ( ㉠ )색이다.', answer: '파란', explanation: '오투 교재 p45. BTB는 염기성에서 파란색입니다.' },
+            { type: 'fill', question: '중화 반응 실험에서 온도가 가장 높은 지점은 ( ㉠ )이다.', answer: '중화점', explanation: '오투 교재 p50 (탐구 B). 중화열이 최대로 발생했기 때문입니다.' },
+        ];
+
+
+        // --- 애플리케이션 로직 ---
+        let userName = "";
+        let results = [];
+        let showOnlyIncorrect = false;
+
+        // 시작 버튼 클릭
+        document.getElementById('start-btn').addEventListener('click', () => {
+            userName = document.getElementById('user-name').value.trim();
+            const errorEl = document.getElementById('start-error');
+            
+            if (userName === "") {
+                errorEl.classList.remove('hidden');
+            } else {
+                errorEl.classList.add('hidden');
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                loadQuiz();
+            }
+        });
+
+        // 퀴즈 로드
+        function loadQuiz() {
+            const oxContainer = document.getElementById('ox-questions');
+            const fillContainer = document.getElementById('fill-questions');
+            oxContainer.innerHTML = '';
+            fillContainer.innerHTML = '';
+
+            questionData.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'border-b border-gray-200 pb-6';
+                let qHtml = `<p class="text-lg font-medium text-gray-900 mb-3">${index + 1}. ${q.question}</p>`;
+
+                if (q.type === 'ox') {
+                    qHtml += `
+                        <div class="flex gap-6">
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="q_${index}" value="O" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                                <span>O</span>
+                            </label>
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="q_${index}" value="X" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                                <span>X</span>
+                            </label>
+                        </div>
+                    `;
+                    qDiv.innerHTML = qHtml;
+                    oxContainer.appendChild(qDiv);
+                } else if (q.type === 'fill') {
+                    qHtml += `
+                        <input type="text" name="q_${index}" class="w-full md:w-1/2 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="정답을 입력하세요">
+                    `;
+                    qDiv.innerHTML = qHtml;
+                    fillContainer.appendChild(qDiv);
+                }
+            });
+        }
+
+        // 폼 제출 (정답 확인)
+        document.getElementById('quiz-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            checkAnswers();
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        });
+
+        // 답안 채점
+        function checkAnswers() {
+            let correctCount = 0;
+            results = []; // 결과 배열 초기화
+
+            questionData.forEach((q, index) => {
+                const correctAnswer = q.answer;
+                let userAnswerRaw = "";
+                let userAnswerProcessed = "";
+                let isCorrect = false;
+
+                if (q.type === 'ox') {
+                    const checkedRadio = document.querySelector(`input[name="q_${index}"]:checked`);
+                    userAnswerRaw = checkedRadio ? checkedRadio.value : "미입력";
+                    userAnswerProcessed = userAnswerRaw;
+                    isCorrect = (userAnswerProcessed === correctAnswer);
+                } else if (q.type === 'fill') {
+                    const inputField = document.querySelector(`input[name="q_${index}"]`);
+                    userAnswerRaw = inputField.value.trim();
+                    // 띄어쓰기 무시, 소문자로 변환하여 비교
+                    userAnswerProcessed = userAnswerRaw.replace(/\s/g, "").toLowerCase();
+                    const processedCorrectAnswer = correctAnswer.replace(/\s/g, "").toLowerCase();
+
+                    isCorrect = (userAnswerProcessed === processedCorrectAnswer);
+                    if (userAnswerRaw === "") userAnswerRaw = "미입력";
+                }
+
+                if (isCorrect) {
+                    correctCount++;
+                }
+                
+                // 채점 결과를 배열에 저장
+                results.push({
+                    index: index,
+                    question: q.question,
+                    userAnswer: userAnswerRaw,
+                    correctAnswer: q.answer,
+                    isCorrect: isCorrect,
+                    explanation: q.explanation
+                });
+            });
+
+            const incorrectCount = questionData.length - correctCount;
+
+            // 결과 화면 업데이트
+            document.getElementById('user-name-display').textContent = `${userName} 님의 채점 결과`;
+            document.getElementById('score-summary').textContent = `총 ${questionData.length}문제 중 ${correctCount}개 정답!`;
+            document.getElementById('correct-count').textContent = `맞은 개수: ${correctCount}개`;
+            document.getElementById('incorrect-count').textContent = `틀린 개수: ${incorrectCount}개`;
+
+            renderResults(); // 결과 렌더링 함수 호출
+        }
+        
+        // 결과 렌더링
+        function renderResults() {
+            const resultsContainer = document.getElementById('results-details');
+            resultsContainer.innerHTML = '';
+
+            results.forEach(result => {
+                // "틀린 문제만 보기"가 활성화되었고, 문제가 정답이라면 건너뜀
+                if (showOnlyIncorrect && result.isCorrect) {
+                    return;
+                }
+
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `result-item ${result.isCorrect ? 'correct' : 'incorrect'}`;
+
+                const icon = result.isCorrect 
+                    ? `<span class="text-green-600 font-bold">✔ 정답</span>` 
+                    : `<span class="text-red-600 font-bold">✘ 오답</span>`;
+
+                resultDiv.innerHTML = `
+                    <p class="text-lg font-medium text-gray-900 mb-3">${result.index + 1}. ${result.question}</p>
+                    <div class="space-y-1 text-sm">
+                        <p><strong>제출 답안:</strong> ${result.userAnswer}</p>
+                        <p><strong>정답:</strong> ${result.correctAnswer}</p>
+                    </div>
+                    ${icon}
+                    <div class="explanation">
+                        <strong>[강사 해설]</strong> ${result.explanation}
+                    </div>
+                `;
+                resultsContainer.appendChild(resultDiv);
+            });
+        }
+
+        // 틀린 문제만 보기 토글
+        document.getElementById('toggle-incorrect-btn').addEventListener('click', () => {
+            showOnlyIncorrect = !showOnlyIncorrect;
+            const btn = document.getElementById('toggle-incorrect-btn');
+            if (showOnlyIncorrect) {
+                btn.textContent = '전체 문제 보기';
+                btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                btn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            } else {
+                btn.textContent = '틀린 문제만 보기';
+                btn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                btn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+            }
+            renderResults(); // 토글 시 결과 다시 렌더링
+        });
+
+    </script>
+</body>
+</html>
